@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NH투자증권 DC 10년·20년 개인투자용 국채 수익률 계산기</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', '"Inter"', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#0a1628',
+              900: '#0f2342',
+              800: '#16325c',
+              700: '#1e4278',
+              600: '#275599',
+              50: '#f0f5fc',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f3f6fa;
+      color: #1e293b;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #e2e8f0;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #64748b;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #cbd5e1;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #16325c;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 5px rgba(15, 35, 66, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-navy-900">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-navy-900 text-white px-4 py-3 rounded-xl shadow-xl border border-navy-700 flex items-center gap-2.5 text-sm font-medium">
+      <span id="toastIcon">✅</span>
+      <span id="toastMessage">알림 메시지</span>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-navy-950 via-navy-900 to-navy-800 text-white shadow-lg border-b border-navy-700">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-emerald-300 mb-2.5">
+            <span>🇰🇷 대한민국 정부 발행 국채</span>
+            <span class="text-white/40">|</span>
+            <span>퇴직연금(DC·IRP) 전용 시뮬레이터</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            NH투자증권 DC 10년·20년 개인투자용 국채 수익률 계산기
+          </h1>
+          <p class="mt-1.5 text-sm sm:text-base text-slate-300">
+            퇴직연금(DC·IRP) 계좌 기반 장기 복리 수익률 및 중도환매 기회비용 시뮬레이터
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnExportCsv" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/></svg>
+            <span>연차별 시뮬레이션 CSV 다운로드</span>
+          </button>
+          <button id="btnResetTop" type="button" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-sm font-semibold transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span>기본값 초기화</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- 1. Top 4 KPI Summary Cards -->
+    <section aria-label="핵심 수익률 요약 카드" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5">
+      <!-- KPI 1 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/90 hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">💼 총 매입 투자 원금</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-slate-100 text-slate-600">10만 원 단위</span>
+        </div>
+        <div id="kpiPrincipal" class="mt-2.5 text-2xl sm:text-[26px] font-extrabold text-navy-900 tabular-nums tracking-tight">
+          226,800,000원
+        </div>
+        <div id="kpiPrincipalKorean" class="mt-1 text-xs font-medium text-slate-500">
+          약 2억 2,680만 원 (초기 매입 원금)
+        </div>
+      </div>
+
+      <!-- KPI 2 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-blue-200/90 hover:shadow-md transition relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-700">🎯 10년물 만기 세전 원리금</span>
+          <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md bg-blue-50 text-blue-700">10년 만기</span>
+        </div>
+        <div id="kpi10Total" class="mt-2.5 text-2xl sm:text-[26px] font-extrabold text-blue-700 tabular-nums tracking-tight">
+          353,901,997원
+        </div>
+        <div id="kpi10Sub" class="mt-1 text-xs font-semibold text-blue-600 tabular-nums">
+          만기수익률 +56.0% (연 4.55% 복리)
+        </div>
+      </div>
+
+      <!-- KPI 3 -->
+      <div class="bg-gradient-to-br from-emerald-50/80 to-white rounded-2xl p-5 shadow-sm border border-emerald-200 hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-800">🚀 20년물 만기 세전 원리금</span>
+          <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-emerald-100 text-emerald-800">20년 만기</span>
+        </div>
+        <div id="kpi20Total" class="mt-2.5 text-2xl sm:text-[26px] font-extrabold text-emerald-700 tabular-nums tracking-tight">
+          592,664,092원
+        </div>
+        <div id="kpi20Sub" class="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">
+          만기수익률 +161.3% (연 4.92% 복리)
+        </div>
+      </div>
+
+      <!-- KPI 4 -->
+      <div class="bg-gradient-to-br from-amber-50/70 to-white rounded-2xl p-5 shadow-sm border border-amber-200 hover:shadow-md transition">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-800">✨ 20년 만기 복리 창출액</span>
+          <span class="px-2 py-0.5 text-[11px] font-bold rounded-md bg-amber-100 text-amber-800">복리 초과수익</span>
+        </div>
+        <div id="kpi20CompoundBonus" class="mt-2.5 text-2xl sm:text-[26px] font-extrabold text-amber-700 tabular-nums tracking-tight">
+          158,568,892원
+        </div>
+        <div id="kpi20CompoundSub" class="mt-1 text-xs font-semibold text-amber-700 tabular-nums">
+          단리 대비 +69.9%p 추가 수익
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Input Panel & Interactive Chart (2-Column Responsive Layout) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left: Input Control Panel (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+          <h2 class="text-base font-bold flex items-center gap-2">
+            <span>⚙️ [입력 패널] 개인투자용 국채 매수 및 금리 변수 설정</span>
+          </h2>
+        </div>
+
+        <div class="p-5 space-y-5">
+          <!-- Principal Input -->
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputPrincipal" class="text-sm font-bold text-slate-800">매입 투자 원금 (10만 원 단위)</label>
+              <span id="badgePrincipalKorean" class="text-xs font-bold text-navy-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-200">2억 2,680만 원</span>
+            </div>
+            <div class="relative mt-1">
+              <input
+                type="number"
+                id="inputPrincipal"
+                value="226800000"
+                min="100000"
+                max="2000000000"
+                step="100000"
+                class="w-full pr-10 pl-3.5 py-2.5 text-right text-lg font-extrabold text-navy-900 bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none tabular-nums"
+              />
+              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-500">원</span>
+            </div>
+            <input
+              type="range"
+              id="sliderPrincipal"
+              min="10000000"
+              max="500000000"
+              step="1000000"
+              value="226800000"
+              class="w-full mt-3"
+            />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>1,000만 원</span>
+              <span>2.5억 원</span>
+              <span>5억 원</span>
+            </div>
+
+            <!-- Preset Quick Buttons -->
+            <div class="mt-3 pt-3 border-t border-slate-200/80">
+              <div class="text-[11px] font-semibold text-slate-500 mb-2">빠른 금액 선택 (시뮬레이션 프리셋)</div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button type="button" data-preset="226800000" class="preset-btn px-2 py-2 rounded-lg text-xs font-bold bg-navy-900 text-white border border-navy-900 transition cursor-pointer">2억 2,680만</button>
+                <button type="button" data-preset="260000000" class="preset-btn px-2 py-2 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer">2억 6,000만</button>
+                <button type="button" data-preset="200000000" class="preset-btn px-2 py-2 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer">2억 원</button>
+                <button type="button" data-preset="180000000" class="preset-btn px-2 py-2 rounded-lg text-xs font-bold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition cursor-pointer">1억 8,000만</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10-Year & 20-Year Rate Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- 10-Year Box -->
+            <div class="rounded-xl border border-blue-200 bg-blue-50/40 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between border-b border-blue-200/80 pb-2">
+                <span class="text-sm font-extrabold text-blue-900">10년 만기물</span>
+                <span class="text-[11px] font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded">120개월</span>
+              </div>
+              <div>
+                <label for="rate10Coupon" class="block text-xs font-semibold text-slate-700 mb-1">표면금리 (연, 단리 %)</label>
+                <div class="relative">
+                  <input type="number" id="rate10Coupon" value="4.30" min="0" max="20" step="0.005"
+                    class="w-full pr-7 pl-2.5 py-1.5 text-right text-sm font-bold text-slate-900 bg-white border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none tabular-nums" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">직전월 동일 만기 국고채 낙찰금리</p>
+              </div>
+              <div>
+                <label for="rate10Spread" class="block text-xs font-semibold text-slate-700 mb-1">가산금리 (연 %)</label>
+                <div class="relative">
+                  <input type="number" id="rate10Spread" value="0.25" min="0" max="10" step="0.01"
+                    class="w-full pr-7 pl-2.5 py-1.5 text-right text-sm font-bold text-slate-900 bg-white border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none tabular-nums" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">매월 기재부 고시 가산금리</p>
+              </div>
+              <div class="pt-2 border-t border-blue-200/80 flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-900">최종 적용금리(연복리)</span>
+                <span id="rate10TotalDisplay" class="text-base font-extrabold text-blue-700 tabular-nums">4.55%</span>
+              </div>
+            </div>
+
+            <!-- 20-Year Box -->
+            <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between border-b border-emerald-200/80 pb-2">
+                <span class="text-sm font-extrabold text-emerald-900">20년 만기물</span>
+                <span class="text-[11px] font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">240개월</span>
+              </div>
+              <div>
+                <label for="rate20Coupon" class="block text-xs font-semibold text-slate-700 mb-1">표면금리 (연, 단리 %)</label>
+                <div class="relative">
+                  <input type="number" id="rate20Coupon" value="4.57" min="0" max="20" step="0.005"
+                    class="w-full pr-7 pl-2.5 py-1.5 text-right text-sm font-bold text-slate-900 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">직전월 동일 만기 국고채 낙찰금리</p>
+              </div>
+              <div>
+                <label for="rate20Spread" class="block text-xs font-semibold text-slate-700 mb-1">가산금리 (연 %)</label>
+                <div class="relative">
+                  <input type="number" id="rate20Spread" value="0.35" min="0" max="10" step="0.01"
+                    class="w-full pr-7 pl-2.5 py-1.5 text-right text-sm font-bold text-slate-900 bg-white border border-emerald-200 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none tabular-nums" />
+                  <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">%</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-0.5">매월 기재부 고시 가산금리</p>
+              </div>
+              <div class="pt-2 border-t border-emerald-200/80 flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-900">최종 적용금리(연복리)</span>
+                <span id="rate20TotalDisplay" class="text-base font-extrabold text-emerald-700 tabular-nums">4.92%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Simulated Redemption Year Input -->
+          <div class="bg-amber-50/70 rounded-xl p-4 border border-amber-200/90">
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="inputHoldYear" class="text-sm font-bold text-amber-950">가상 중도환매 보유연수 (1~20년)</label>
+              <div class="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  id="inputHoldYear"
+                  value="5"
+                  min="1"
+                  max="20"
+                  step="1"
+                  class="w-16 px-2 py-1 text-center text-sm font-extrabold text-amber-900 bg-white border border-amber-300 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none tabular-nums"
+                />
+                <span class="text-sm font-bold text-amber-900">년</span>
+              </div>
+            </div>
+            <input
+              type="range"
+              id="sliderHoldYear"
+              min="1"
+              max="20"
+              step="1"
+              value="5"
+              class="w-full mt-2"
+            />
+            <div class="flex justify-between text-[11px] text-amber-800/80 mt-1 tabular-nums">
+              <span>1년차</span>
+              <span>5년차</span>
+              <span>10년차(10년물 만기)</span>
+              <span>15년차</span>
+              <span>20년차</span>
+            </div>
+            <p class="mt-2 text-xs text-amber-900 font-medium">
+              ※ 매입(발행일) 후 <strong>1년 경과(13개월차)</strong>부터 매월 정해진 신청 기간 내 정부 직접 중도환매 신청 가능 (1년차는 중도환매 불가 구간이나 이론상 단리 비교 표기)
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Interactive Asset Growth Chart (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50/70">
+          <div>
+            <h2 class="text-base font-bold text-navy-900">📈 연차별 세전 원리금 성장 곡선 (1년차 ~ 20년차)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">만기보유(표면+가산 연복리) vs 중도환매(표면금리 단리) 격차 시각화</p>
+          </div>
+          <span id="chartHoldBadge" class="inline-flex items-center self-start sm:self-auto px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
+            선택 중도환매 시점: 5년차 (60개월)
+          </span>
+        </div>
+
+        <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+          <div class="relative w-full h-[330px] sm:h-[380px]">
+            <canvas id="growthChart"></canvas>
+          </div>
+
+          <!-- Chart Legend / Insight Footer -->
+          <div class="mt-4 pt-3.5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="bg-emerald-50/80 rounded-xl p-3 border border-emerald-200/80">
+              <div class="font-bold text-emerald-900">20년물 만기보유 (연복리)</div>
+              <div id="chartSummary20Comp" class="mt-0.5 font-extrabold text-emerald-700 text-sm tabular-nums">592,664,092원</div>
+              <div class="text-[11px] text-emerald-800/80">20년 만기 시 표면+가산 연복리 적용</div>
+            </div>
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+              <div class="font-bold text-slate-700">20년물 중도환매 기준 (단리)</div>
+              <div id="chartSummary20Simp" class="mt-0.5 font-extrabold text-slate-800 text-sm tabular-nums">434,095,200원</div>
+              <div class="text-[11px] text-slate-500">20년 누적 표면금리 단리 환산액</div>
+            </div>
+            <div class="bg-blue-50/80 rounded-xl p-3 border border-blue-200/80">
+              <div class="font-bold text-blue-900">10년물 만기보유 (연복리)</div>
+              <div id="chartSummary10Comp" class="mt-0.5 font-extrabold text-blue-700 text-sm tabular-nums">353,901,997원</div>
+              <div class="text-[11px] text-blue-800/80">10년 만기 도달 시 세전 원리금</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Core Comparison Table & Early Redemption Opportunity Cost Analysis (2-Column Grid) -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+      <!-- Left Table: 10년물 vs 20년물 만기보유 성과 비교 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-navy-900 text-white px-5 py-4">
+          <h2 class="text-base font-bold">📊 [핵심 비교표] 10년물 vs 20년물 만기보유 성과 비교</h2>
+          <p class="text-xs text-slate-300 mt-0.5">만기까지 보유하여 표면금리 + 가산금리 연복리를 모두 수령하는 경우</p>
+        </div>
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs font-bold">
+                <th class="py-3 px-4">구분 항목</th>
+                <th class="py-3 px-4 text-right text-blue-800 bg-blue-50/60">10년 만기물</th>
+                <th class="py-3 px-4 text-right text-emerald-800 bg-emerald-50/60">20년 만기물</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">투자 원금</td>
+                <td id="cmpPrincipal10" class="py-3 px-4 text-right font-semibold text-slate-800">226,800,000원</td>
+                <td id="cmpPrincipal20" class="py-3 px-4 text-right font-semibold text-slate-800">226,800,000원</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">만기 보유 기간</td>
+                <td class="py-3 px-4 text-right font-semibold text-slate-800">10년 (120개월)</td>
+                <td class="py-3 px-4 text-right font-semibold text-slate-800">20년 (240개월)</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">최종 적용금리 (연복리)</td>
+                <td id="cmpRate10" class="py-3 px-4 text-right font-bold text-blue-700">4.55%</td>
+                <td id="cmpRate20" class="py-3 px-4 text-right font-bold text-emerald-700">4.92%</td>
+              </tr>
+              <tr class="bg-slate-50/80">
+                <td class="py-3 px-4 font-bold text-slate-900">만기 세전 원리금</td>
+                <td id="cmpTotal10" class="py-3 px-4 text-right font-extrabold text-blue-700">353,901,997원</td>
+                <td id="cmpTotal20" class="py-3 px-4 text-right font-extrabold text-emerald-700">592,664,092원</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">만기 세전 이자수익</td>
+                <td id="cmpInterest10" class="py-3 px-4 text-right font-bold text-blue-600">+127,101,997원</td>
+                <td id="cmpInterest20" class="py-3 px-4 text-right font-bold text-emerald-600">+365,864,092원</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">총 누적 수익률</td>
+                <td id="cmpCumReturn10" class="py-3 px-4 text-right font-bold text-slate-800">56.04%</td>
+                <td id="cmpCumReturn20" class="py-3 px-4 text-right font-bold text-emerald-700">161.32%</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">연평균 단순 환산 수익률</td>
+                <td id="cmpSimpleAvg10" class="py-3 px-4 text-right font-semibold text-slate-700">연 5.60%</td>
+                <td id="cmpSimpleAvg20" class="py-3 px-4 text-right font-semibold text-emerald-700">연 8.07%</td>
+              </tr>
+              <tr>
+                <td class="py-3 px-4 font-medium text-slate-600">원금 대비 자산 배수</td>
+                <td id="cmpMultiple10" class="py-3 px-4 text-right font-bold text-slate-800">1.56배</td>
+                <td id="cmpMultiple20" class="py-3 px-4 text-right font-bold text-emerald-700">2.61배</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Right Table: 중도환매(단리) vs 만기보유(복리) 기회비용 비교 -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+        <div class="bg-amber-900 text-white px-5 py-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold">⚠️ [중도환매 분석] 중도환매(단리) vs 만기보유(복리) 기회비용</h2>
+            <p id="redemptionHeaderSub" class="text-xs text-amber-200 mt-0.5">기준: 5년(60개월) 보유 후 중도환매 시 비교</p>
+          </div>
+          <span id="redemptionYearPill" class="px-2.5 py-1 rounded-lg bg-amber-800 border border-amber-600 text-xs font-extrabold text-amber-100 tabular-nums">
+            5년차 기준
+          </span>
+        </div>
+
+        <div class="overflow-x-auto flex-1">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-xs font-bold">
+                <th class="py-3 px-3 sm:px-4">분석 항목</th>
+                <th class="py-3 px-3 text-right text-slate-700">10년물 중도환매</th>
+                <th class="py-3 px-3 text-right text-amber-800 bg-amber-50/70">20년물 중도환매</th>
+                <th class="py-3 px-3 text-right text-emerald-800 bg-emerald-50/70">20년물 복리유지</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 tabular-nums">
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-600">환매 시 적용금리</td>
+                <td id="redRate10" class="py-2.5 px-3 text-right font-semibold text-slate-700">4.30%</td>
+                <td id="redRate20" class="py-2.5 px-3 text-right font-semibold text-amber-900 bg-amber-50/30">4.57%</td>
+                <td id="redRate20Comp" class="py-2.5 px-3 text-right font-bold text-emerald-700 bg-emerald-50/30">4.92%</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-600">이자 계산 방식</td>
+                <td id="redMethod10" class="py-2.5 px-3 text-right text-slate-600">표면금리 단리</td>
+                <td id="redMethod20" class="py-2.5 px-3 text-right font-semibold text-amber-800 bg-amber-50/30">표면금리 단리</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-emerald-700 bg-emerald-50/30">적용금리 연복리</td>
+              </tr>
+              <tr class="bg-slate-50/80">
+                <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-900">해당연도 수령 원리금</td>
+                <td id="redTotal10" class="py-2.5 px-3 text-right font-bold text-slate-800">275,562,000원</td>
+                <td id="redTotal20" class="py-2.5 px-3 text-right font-extrabold text-amber-800 bg-amber-50/40">278,623,800원</td>
+                <td id="redTotal20Comp" class="py-2.5 px-3 text-right font-extrabold text-emerald-700 bg-emerald-50/40">288,365,244원</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-600">해당연도 누적 이자</td>
+                <td id="redInt10" class="py-2.5 px-3 text-right font-semibold text-slate-700">+48,762,000원</td>
+                <td id="redInt20" class="py-2.5 px-3 text-right font-semibold text-amber-800 bg-amber-50/30">+51,823,800원</td>
+                <td id="redInt20Comp" class="py-2.5 px-3 text-right font-bold text-emerald-700 bg-emerald-50/30">+61,565,244원</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-600">해당연도 누적 수익률</td>
+                <td id="redRet10" class="py-2.5 px-3 text-right font-semibold text-slate-700">21.50%</td>
+                <td id="redRet20" class="py-2.5 px-3 text-right font-semibold text-amber-800 bg-amber-50/30">22.85%</td>
+                <td id="redRet20Comp" class="py-2.5 px-3 text-right font-bold text-emerald-700 bg-emerald-50/30">27.15%</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-bold text-rose-700">동일시점 복리 대비 차액</td>
+                <td id="redDiff10" class="py-2.5 px-3 text-right font-bold text-rose-600">-4,686,262원</td>
+                <td id="redDiff20" class="py-2.5 px-3 text-right font-extrabold text-rose-600 bg-amber-50/30">-9,741,444원</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-slate-400 bg-emerald-50/30">기준 (0원)</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-medium text-slate-600">만기 보유 시 최종 원리금</td>
+                <td id="redMat10" class="py-2.5 px-3 text-right font-semibold text-slate-700">353,901,997원</td>
+                <td id="redMat20" class="py-2.5 px-3 text-right font-semibold text-slate-700 bg-amber-50/30">592,664,092원</td>
+                <td id="redMat20Comp" class="py-2.5 px-3 text-right font-bold text-emerald-700 bg-emerald-50/30">592,664,092원</td>
+              </tr>
+              <tr>
+                <td class="py-2.5 px-3 sm:px-4 font-bold text-rose-800">만기 대비 포기 수익금</td>
+                <td id="redForgo10" class="py-2.5 px-3 text-right font-bold text-rose-700">-78,339,997원</td>
+                <td id="redForgo20" class="py-2.5 px-3 text-right font-extrabold text-rose-700 bg-amber-50/30">-314,040,292원</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-slate-400 bg-emerald-50/30">-</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Dynamic Alert Box -->
+        <div id="opportunityAlertBox" class="m-4 mt-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-950 leading-relaxed">
+          <span class="font-extrabold text-rose-700">💡 기회비용 진단 (5년차 중도환매 가정):</span>
+          20년물을 5년 만에 중도환매하면 가산금리(0.35%)와 연복리 혜택이 사라져, 동일 시점 정상 복리 평가액 대비
+          <strong class="text-rose-700 underline">약 974만 원</strong>의 복리 차액 손실이 발생하며, 20년 만기 보유 시 기대할 수 있는
+          <strong class="text-rose-700 underline">약 3억 1,404만 원</strong>의 추가 이자 수익을 포기하게 됩니다.
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Year-by-Year Simulation Table (1~20 Years) -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-navy-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-base font-bold">📅 연차별(1~20년차) 원리금 및 복리 초과수익 상세 시뮬레이션</h2>
+          <p class="text-xs text-slate-300 mt-0.5">선택하신 가상 중도환매 보유연수 행이 노란색으로 강조 표시됩니다 (10년물은 10년차 만기 종결)</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-400/20 text-amber-200 border border-amber-400/40 font-semibold">
+            <span class="w-2 h-2 rounded-full bg-amber-400"></span> 선택 환매연도 강조
+          </span>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto max-h-[540px]">
+        <table class="w-full text-xs sm:text-sm text-right border-collapse">
+          <thead class="sticky top-0 z-10 bg-slate-100 text-slate-700 border-b border-slate-300 text-xs font-bold shadow-sm">
+            <tr>
+              <th class="py-3 px-3 text-center whitespace-nowrap">경과 연차</th>
+              <th class="py-3 px-3 text-center whitespace-nowrap">경과 개월</th>
+              <th class="py-3 px-3 whitespace-nowrap text-slate-600">10년물 중도환매<br><span class="font-normal text-[11px]">(표면금리 단리)</span></th>
+              <th class="py-3 px-3 whitespace-nowrap text-blue-800 bg-blue-50/70">10년물 만기보유<br><span class="font-normal text-[11px]">(적용금리 연복리)</span></th>
+              <th class="py-3 px-3 whitespace-nowrap text-slate-600">20년물 중도환매<br><span class="font-normal text-[11px]">(표면금리 단리)</span></th>
+              <th class="py-3 px-3 whitespace-nowrap text-emerald-800 bg-emerald-50/70">20년물 만기보유<br><span class="font-normal text-[11px]">(적용금리 연복리)</span></th>
+              <th class="py-3 px-3 whitespace-nowrap text-amber-800 bg-amber-50/70">20년물 복리 초과수익<br><span class="font-normal text-[11px]">(복리 - 단리)</span></th>
+              <th class="py-3 px-3 whitespace-nowrap text-emerald-900">20년물 누적 수익률</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="divide-y divide-slate-100 tabular-nums">
+            <!-- Populated dynamically by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Key Insights & Practical Investment Tips -->
+    <section class="space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg sm:text-xl font-extrabold text-navy-900 flex items-center gap-2">
+          <span>💡 핵심 해설 및 실전 투자 팁 (NH투자증권 DC·IRP 운용 기준)</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Tip 1 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-blue-300 transition">
+          <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-700 font-extrabold flex items-center justify-center text-base mb-3">1</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">퇴직연금(DC·IRP) 절세 및 과세이연 효과</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            일반 계좌에서는 만기 시 이자소득세(15.4%)가 발생하지만, <strong>DC·IRP 퇴직연금 계좌</strong>에서는 운용 기간 중 세금을 떼지 않고 <strong>전액 과세이연되어 재투자(복리)</strong>됩니다. 55세 이후 연금으로 수령 시 연금소득세(3.3~5.5%) 또는 퇴직소득세 감면(30~40%) 혜택을 적용받을 수 있습니다.
+          </p>
+        </div>
+
+        <!-- Tip 2 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-emerald-300 transition">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold flex items-center justify-center text-base mb-3">2</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">시간이 만드는 20년 복리 승수 효과</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            개인투자용 국채는 만기까지 보유해야 <strong>표면금리 + 가산금리가 합산된 연복리</strong>가 적용됩니다. 20년물의 경우 금리 수준이 높을 뿐 아니라 복리가 누적되는 기간이 2배로 길어, 20년 만기 시점에 <strong>단리 대비 약 70%p 수준의 추가 복리 수익</strong>이 창출됩니다.
+          </p>
+        </div>
+
+        <!-- Tip 3 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-indigo-300 transition">
+          <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 font-extrabold flex items-center justify-center text-base mb-3">3</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">DC·IRP 연간 매입한도 면제 & 분할 청약 전략</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            일반 개인투자용 국채 전용계좌는 연간 1억 원 매입 한도가 있으나, <strong>DC·IRP 퇴직연금 계좌는 국채 자체 연간 매입한도 제한이 없어</strong> 2억 원 이상 목돈도 청약 신청이 가능합니다. 단, <strong>월간 종목별 발행한도</strong> 초과 시 기준금액(예: 300만 원) 일괄 배정 후 비례 배정되므로 여러 회차로 나누어 청약하는 것이 유리합니다.
+          </p>
+        </div>
+
+        <!-- Tip 4 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-amber-300 transition">
+          <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-700 font-extrabold flex items-center justify-center text-base mb-3">4</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">중도환매 제한 및 단리 정산 패널티</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            개인투자용 국채는 제3자 매매·양도가 불가하며, <strong>발행일로부터 1년 경과(13개월차)</strong> 이후 매월 정해진 신청 기간에만 정부가 직접 상환하는 중도환매가 가능합니다. 중도환매 시 <strong>가산금리와 연복리가 모두 제외되고 표면금리 단리</strong>만 지급되므로 장기 보유 가능한 자금만 배분해야 합니다.
+          </p>
+        </div>
+
+        <!-- Tip 5 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-cyan-300 transition">
+          <div class="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-700 font-extrabold flex items-center justify-center text-base mb-3">5</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">매월 발행 공고 금리 확인 (12월 미발행 유의)</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            표면금리는 직전월 동일 연물 국고채 낙찰금리를 기준으로, 가산금리는 기획재정부 월별 발행계획에 따라 <strong>매월 새로 고시</strong>됩니다. 원칙적으로 매월 20일 발행(발행일 7영업일 전~3영업일 전 5영업일간 09:00~16:00 청약)되나, <strong>12월에는 연간 한도 등으로 신규 발행이 없을 수 있습니다.</strong>
+          </p>
+        </div>
+
+        <!-- Tip 6 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 hover:border-slate-400 transition">
+          <div class="w-9 h-9 rounded-xl bg-slate-100 text-navy-900 font-extrabold flex items-center justify-center text-base mb-3">6</div>
+          <h3 class="text-sm font-extrabold text-navy-900 mb-1.5">NH투자증권 DC 청약 실무 체크리스트</h3>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            ① 회사 퇴직연금 규약상 NH투자증권 DC 사업자 지정 여부 확인 → ② 청약 마감일(16:00) 전 계좌 내 <strong>청약증거금 현금 확보</strong> → ③ NH투자증권 나무(NAMUH)·QV MTS 퇴직연금 메뉴에서 10년물·20년물 청약 신청(10만 원 단위) → ④ 배정 결과 발표 후 미배정 환불금 재운용.
+          </p>
+        </div>
+      </div>
+
+      <!-- 5 Key Caution Summary Box -->
+      <div class="bg-navy-950 text-slate-200 rounded-2xl p-5 sm:p-6 border border-navy-800 shadow-sm">
+        <h3 class="text-sm sm:text-base font-extrabold text-white mb-3 flex items-center gap-2">
+          <span>📌 개인투자용 국채 중도환매 및 계좌 운용 5대 필수 유의사항</span>
+        </h3>
+        <ul class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-slate-300 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">01.</span>
+            <span><strong>제3자 매도·양도 불가:</strong> 장내 채권처럼 시장에서 타인에게 팔 수 없으며, 상속·유증·강제집행 외에는 정부 중도환매만 가능합니다.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">02.</span>
+            <span><strong>1년 경과 후 분할 환매 가능:</strong> 발행 후 1년 경과 뒤 최소 10만 원부터 10만 원 단위로 일부 금액만 지정해 분할 중도환매 신청이 가능합니다.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">03.</span>
+            <span><strong>월간 중도환매 한도 존재:</strong> 매월 정해진 신청 기간(통상 5영업일, 09:00~16:00)에 접수하며, 월별 환매 한도 초과 시 안분 배정될 수 있습니다.</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-emerald-400 font-bold">04.</span>
+            <span><strong>발행 주체 대한민국 정부 신용:</strong> 예금자보호법 대상은 아니지만 대한민국 정부가 원리금을 지급하는 국채이므로 판매 증권사 부도 시에도 국채 권리는 분리보관·보호됩니다.</span>
+          </li>
+          <li class="flex items-start gap-2 md:col-span-2">
+            <span class="text-emerald-400 font-bold">05.</span>
+            <span><strong>시뮬레이션 안내:</strong> 본 계산기의 수치는 세전 기준 시뮬레이션이며, 실제 수령액은 매입 회차별 고시 금리, DC/IRP 계좌 운용·자산관리 수수료율, 그리고 연금 또는 일시금 수령 시점의 세법에 따라 달라질 수 있습니다.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-200 mt-8">
+    NH투자증권 DC 10년·20년 개인투자용 국채 수익률 계산기 · 퇴직연금 장기 복리 및 중도환매 의사결정 지원 도구
+  </footer>
+
+  <script>
+    // Default constants matching spreadsheet baseline
+    const DEFAULTS = {
+      principal: 226800000, // 2억 2,680만 원
+      rate10Coupon: 4.30,   // 10년물 표면금리 (%)
+      rate10Spread: 0.25,   // 10년물 가산금리 (%)
+      rate20Coupon: 4.57,   // 20년물 표면금리 (%)
+      rate20Spread: 0.35,   // 20년물 가산금리 (%)
+      holdYear: 5           // 가상 중도환매 보유연수 (년)
+    };
+
+    // DOM Elements
+    const el = {
+      inputPrincipal: document.getElementById('inputPrincipal'),
+      sliderPrincipal: document.getElementById('sliderPrincipal'),
+      badgePrincipalKorean: document.getElementById('badgePrincipalKorean'),
+      rate10Coupon: document.getElementById('rate10Coupon'),
+      rate10Spread: document.getElementById('rate10Spread'),
+      rate10TotalDisplay: document.getElementById('rate10TotalDisplay'),
+      rate20Coupon: document.getElementById('rate20Coupon'),
+      rate20Spread: document.getElementById('rate20Spread'),
+      rate20TotalDisplay: document.getElementById('rate20TotalDisplay'),
+      inputHoldYear: document.getElementById('inputHoldYear'),
+      sliderHoldYear: document.getElementById('sliderHoldYear'),
+
+      // KPIs
+      kpiPrincipal: document.getElementById('kpiPrincipal'),
+      kpiPrincipalKorean: document.getElementById('kpiPrincipalKorean'),
+      kpi10Total: document.getElementById('kpi10Total'),
+      kpi10Sub: document.getElementById('kpi10Sub'),
+      kpi20Total: document.getElementById('kpi20Total'),
+      kpi20Sub: document.getElementById('kpi20Sub'),
+      kpi20CompoundBonus: document.getElementById('kpi20CompoundBonus'),
+      kpi20CompoundSub: document.getElementById('kpi20CompoundSub'),
+
+      // Chart summary
+      chartHoldBadge: document.getElementById('chartHoldBadge'),
+      chartSummary20Comp: document.getElementById('chartSummary20Comp'),
+      chartSummary20Simp: document.getElementById('chartSummary20Simp'),
+      chartSummary10Comp: document.getElementById('chartSummary10Comp'),
+
+      // Left Comparison Table
+      cmpPrincipal10: document.getElementById('cmpPrincipal10'),
+      cmpPrincipal20: document.getElementById('cmpPrincipal20'),
+      cmpRate10: document.getElementById('cmpRate10'),
+      cmpRate20: document.getElementById('cmpRate20'),
+      cmpTotal10: document.getElementById('cmpTotal10'),
+      cmpTotal20: document.getElementById('cmpTotal20'),
+      cmpInterest10: document.getElementById('cmpInterest10'),
+      cmpInterest20: document.getElementById('cmpInterest20'),
+      cmpCumReturn10: document.getElementById('cmpCumReturn10'),
+      cmpCumReturn20: document.getElementById('cmpCumReturn20'),
+      cmpSimpleAvg10: document.getElementById('cmpSimpleAvg10'),
+      cmpSimpleAvg20: document.getElementById('cmpSimpleAvg20'),
+      cmpMultiple10: document.getElementById('cmpMultiple10'),
+      cmpMultiple20: document.getElementById('cmpMultiple20'),
+
+      // Right Redemption Analysis Table
+      redemptionHeaderSub: document.getElementById('redemptionHeaderSub'),
+      redemptionYearPill: document.getElementById('redemptionYearPill'),
+      redRate10: document.getElementById('redRate10'),
+      redRate20: document.getElementById('redRate20'),
+      redRate20Comp: document.getElementById('redRate20Comp'),
+      redMethod10: document.getElementById('redMethod10'),
+      redMethod20: document.getElementById('redMethod20'),
+      redTotal10: document.getElementById('redTotal10'),
+      redTotal20: document.getElementById('redTotal20'),
+      redTotal20Comp: document.getElementById('redTotal20Comp'),
+      redInt10: document.getElementById('redInt10'),
+      redInt20: document.getElementById('redInt20'),
+      redInt20Comp: document.getElementById('redInt20Comp'),
+      redRet10: document.getElementById('redRet10'),
+      redRet20: document.getElementById('redRet20'),
+      redRet20Comp: document.getElementById('redRet20Comp'),
+      redDiff10: document.getElementById('redDiff10'),
+      redDiff20: document.getElementById('redDiff20'),
+      redMat10: document.getElementById('redMat10'),
+      redMat20: document.getElementById('redMat20'),
+      redMat20Comp: document.getElementById('redMat20Comp'),
+      redForgo10: document.getElementById('redForgo10'),
+      redForgo20: document.getElementById('redForgo20'),
+      opportunityAlertBox: document.getElementById('opportunityAlertBox'),
+
+      // Schedule Table
+      scheduleTableBody: document.getElementById('scheduleTableBody'),
+
+      // Toast & Buttons
+      toastBanner: document.getElementById('toastBanner'),
+      toastIcon: document.getElementById('toastIcon'),
+      toastMessage: document.getElementById('toastMessage'),
+      btnExportCsv: document.getElementById('btnExportCsv'),
+      btnResetTop: document.getElementById('btnResetTop'),
+      presetBtns: document.querySelectorAll('.preset-btn')
+    };
+
+    let growthChart = null;
+    let latestScheduleRows = [];
+
+    // Format KRW integer with commas
+    function formatKRW(num) {
+      return Math.round(num).toLocaleString('ko-KR') + '원';
+    }
+
+    function formatSignedKRW(num) {
+      const rounded = Math.round(num);
+      const prefix = rounded > 0 ? '+' : '';
+      return prefix + rounded.toLocaleString('ko-KR') + '원';
+    }
+
+    // Format Korean unit (e.g., 2억 2,680만 원)
+    function formatKoreanUnit(amount) {
+      const man = Math.round(amount / 10000);
+      if (man <= 0) return '0원';
+      const eok = Math.floor(man / 10000);
+      const restMan = man % 10000;
+      if (eok > 0 && restMan > 0) {
+        return `${eok}억 ${restMan.toLocaleString('ko-KR')}만 원`;
+      } else if (eok > 0) {
+        return `${eok}억 원`;
+      } else {
+        return `${restMan.toLocaleString('ko-KR')}만 원`;
+      }
+    }
+
+    // Toast notification helper
+    let toastTimer = null;
+    function showToast(message, icon = '✅') {
+      el.toastMessage.textContent = message;
+      el.toastIcon.textContent = icon;
+      el.toastBanner.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        el.toastBanner.classList.remove('translate-y-2', 'opacity-0');
+      });
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toastBanner.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.toastBanner.classList.add('hidden'), 300);
+      }, 2800);
+    }
+
+    // Read & sanitize current inputs
+    function getInputs() {
+      let principal = parseFloat(el.inputPrincipal.value);
+      if (isNaN(principal) || principal < 100000) principal = 100000;
+
+      let r10c = parseFloat(el.rate10Coupon.value);
+      if (isNaN(r10c) || r10c < 0) r10c = 0;
+
+      let r10s = parseFloat(el.rate10Spread.value);
+      if (isNaN(r10s) || r10s < 0) r10s = 0;
+
+      let r20c = parseFloat(el.rate20Coupon.value);
+      if (isNaN(r20c) || r20c < 0) r20c = 0;
+
+      let r20s = parseFloat(el.rate20Spread.value);
+      if (isNaN(r20s) || r20s < 0) r20s = 0;
+
+      let holdYear = parseInt(el.inputHoldYear.value, 10);
+      if (isNaN(holdYear) || holdYear < 1) holdYear = 1;
+      if (holdYear > 20) holdYear = 20;
+
+      return {
+        principal,
+        r10c,
+        r10s,
+        r10Total: +(r10c + r10s).toFixed(4),
+        r20c,
+        r20s,
+        r20Total: +(r20c + r20s).toFixed(4),
+        holdYear
+      };
+    }
+
+    // Highlight active preset button
+    function updatePresetStyles(principal) {
+      el.presetBtns.forEach(btn => {
+        const val = Number(btn.dataset.preset);
+        if (val === principal) {
+          btn.classList.remove('bg-white', 'hover:bg-slate-100', 'text-slate-700', 'border-slate-300');
+          btn.classList.add('bg-navy-900', 'text-white', 'border-navy-900');
+        } else {
+          btn.classList.remove('bg-navy-900', 'text-white', 'border-navy-900');
+          btn.classList.add('bg-white', 'hover:bg-slate-100', 'text-slate-700', 'border-slate-300');
+        }
+      });
+    }
+
+    // Main calculation & UI update
+    function recalculate() {
+      const inp = getInputs();
+      const P = inp.principal;
+      const r10cDec = inp.r10c / 100;
+      const r10TotDec = inp.r10Total / 100;
+      const r20cDec = inp.r20c / 100;
+      const r20TotDec = inp.r20Total / 100;
+
+      // Update rate badges & Korean currency text
+      el.badgePrincipalKorean.textContent = formatKoreanUnit(P);
+      el.rate10TotalDisplay.textContent = inp.r10Total.toFixed(2) + '%';
+      el.rate20TotalDisplay.textContent = inp.r20Total.toFixed(2) + '%';
+      updatePresetStyles(P);
+
+      // 10-Year & 20-Year Maturity Values
+      const mat10Comp = P * Math.pow(1 + r10TotDec, 10);
+      const mat10Int = mat10Comp - P;
+      const mat10RetPct = (mat10Int / P) * 100;
+
+      const mat20Comp = P * Math.pow(1 + r20TotDec, 20);
+      const mat20Int = mat20Comp - P;
+      const mat20RetPct = (mat20Int / P) * 100;
+
+      const mat20Simple = P * (1 + r20cDec * 20);
+      const compoundBonus20 = mat20Comp - mat20Simple;
+      const compoundBonusPct = (compoundBonus20 / P) * 100;
+
+      // Update Top KPI Cards
+      el.kpiPrincipal.textContent = formatKRW(P);
+      el.kpiPrincipalKorean.textContent = `약 ${formatKoreanUnit(P)} (초기 매입 원금)`;
+
+      el.kpi10Total.textContent = formatKRW(mat10Comp);
+      el.kpi10Sub.textContent = `만기수익률 +${mat10RetPct.toFixed(1)}% (연 ${inp.r10Total.toFixed(2)}% 복리)`;
+
+      el.kpi20Total.textContent = formatKRW(mat20Comp);
+      el.kpi20Sub.textContent = `만기수익률 +${mat20RetPct.toFixed(1)}% (연 ${inp.r20Total.toFixed(2)}% 복리)`;
+
+      el.kpi20CompoundBonus.textContent = formatKRW(compoundBonus20);
+      el.kpi20CompoundSub.textContent = `단리 대비 +${compoundBonusPct.toFixed(1)}%p 추가 수익`;
+
+      // Update Chart Summary Footer
+      el.chartHoldBadge.textContent = `선택 중도환매 시점: ${inp.holdYear}년차 (${inp.holdYear * 12}개월)`;
+      el.chartSummary20Comp.textContent = formatKRW(mat20Comp);
+      el.chartSummary20Simp.textContent = formatKRW(mat20Simple);
+      el.chartSummary10Comp.textContent = formatKRW(mat10Comp);
+
+      // Update Left Comparison Table
+      el.cmpPrincipal10.textContent = formatKRW(P);
+      el.cmpPrincipal20.textContent = formatKRW(P);
+      el.cmpRate10.textContent = inp.r10Total.toFixed(2) + '%';
+      el.cmpRate20.textContent = inp.r20Total.toFixed(2) + '%';
+      el.cmpTotal10.textContent = formatKRW(mat10Comp);
+      el.cmpTotal20.textContent = formatKRW(mat20Comp);
+      el.cmpInterest10.textContent = formatSignedKRW(mat10Int);
+      el.cmpInterest20.textContent = formatSignedKRW(mat20Int);
+      el.cmpCumReturn10.textContent = mat10RetPct.toFixed(2) + '%';
+      el.cmpCumReturn20.textContent = mat20RetPct.toFixed(2) + '%';
+      el.cmpSimpleAvg10.textContent = '연 ' + (mat10RetPct / 10).toFixed(2) + '%';
+      el.cmpSimpleAvg20.textContent = '연 ' + (mat20RetPct / 20).toFixed(2) + '%';
+      el.cmpMultiple10.textContent = (mat10Comp / P).toFixed(2) + '배';
+      el.cmpMultiple20.textContent = (mat20Comp / P).toFixed(2) + '배';
+
+      // Update Right Redemption Opportunity Cost Table
+      const y = inp.holdYear;
+      el.redemptionHeaderSub.textContent = `기준: ${y}년(${y * 12}개월) 보유 후 중도환매 시 비교`;
+      el.redemptionYearPill.textContent = `${y}년차 기준`;
+
+      // 10-year bond at year y
+      let val10Red, int10Red, ret10Red, diff10SamePoint, forgo10Mat, rate10Label, method10Label;
+      if (y < 10) {
+        val10Red = P * (1 + r10cDec * y);
+        const val10CompAtY = P * Math.pow(1 + r10TotDec, y);
+        int10Red = val10Red - P;
+        ret10Red = (int10Red / P) * 100;
+        diff10SamePoint = val10Red - val10CompAtY;
+        forgo10Mat = val10Red - mat10Comp;
+        rate10Label = inp.r10c.toFixed(2) + '%';
+        method10Label = '표면금리 단리';
+      } else if (y === 10) {
+        val10Red = mat10Comp;
+        int10Red = mat10Int;
+        ret10Red = mat10RetPct;
+        diff10SamePoint = 0;
+        forgo10Mat = 0;
+        rate10Label = inp.r10Total.toFixed(2) + '% (만기)';
+        method10Label = '만기 연복리 확정';
+      } else {
+        val10Red = null;
+      }
+
+      // 20-year bond at year y
+      const is20Matured = (y === 20);
+      const val20Red = is20Matured ? mat20Comp : P * (1 + r20cDec * y);
+      const val20CompAtY = P * Math.pow(1 + r20TotDec, y);
+      const int20Red = val20Red - P;
+      const int20CompAtY = val20CompAtY - P;
+      const ret20Red = (int20Red / P) * 100;
+      const ret20CompAtY = (int20CompAtY / P) * 100;
+      const diff20SamePoint = val20Red - val20CompAtY;
+      const forgo20Mat = val20Red - mat20Comp;
+
+      if (y <= 10) {
+        el.redRate10.textContent = rate10Label;
+        el.redMethod10.textContent = method10Label;
+        el.redTotal10.textContent = formatKRW(val10Red);
+        el.redInt10.textContent = formatSignedKRW(int10Red);
+        el.redRet10.textContent = ret10Red.toFixed(2) + '%';
+        el.redDiff10.textContent = diff10SamePoint === 0 ? '만기 달성 (0원)' : formatSignedKRW(diff10SamePoint);
+        el.redMat10.textContent = formatKRW(mat10Comp);
+        el.redForgo10.textContent = forgo10Mat === 0 ? '0원 (만기)' : formatSignedKRW(forgo10Mat);
+      } else {
+        el.redRate10.textContent = '-';
+        el.redMethod10.textContent = '10년 만기 종결됨';
+        el.redTotal10.textContent = '만기 상환 완료';
+        el.redInt10.textContent = '-';
+        el.redRet10.textContent = '-';
+        el.redDiff10.textContent = '-';
+        el.redMat10.textContent = formatKRW(mat10Comp);
+        el.redForgo10.textContent = '-';
+      }
+
+      el.redRate20.textContent = is20Matured ? inp.r20Total.toFixed(2) + '% (만기)' : inp.r20c.toFixed(2) + '%';
+      el.redMethod20.textContent = is20Matured ? '만기 연복리 확정' : '표면금리 단리';
+      el.redRate20Comp.textContent = inp.r20Total.toFixed(2) + '%';
+
+      el.redTotal20.textContent = formatKRW(val20Red);
+      el.redTotal20Comp.textContent = formatKRW(val20CompAtY);
+
+      el.redInt20.textContent = formatSignedKRW(int20Red);
+      el.redInt20Comp.textContent = formatSignedKRW(int20CompAtY);
+
+      el.redRet20.textContent = ret20Red.toFixed(2) + '%';
+      el.redRet20Comp.textContent = ret20CompAtY.toFixed(2) + '%';
+
+      el.redDiff20.textContent = diff20SamePoint === 0 ? '만기 달성 (0원)' : formatSignedKRW(diff20SamePoint);
+      el.redMat20.textContent = formatKRW(mat20Comp);
+      el.redMat20Comp.textContent = formatKRW(mat20Comp);
+      el.redForgo20.textContent = forgo20Mat === 0 ? '0원 (만기)' : formatSignedKRW(forgo20Mat);
+
+      // Dynamic Alert Box Message
+      if (y === 1) {
+        el.opportunityAlertBox.className = 'm-4 mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-xs text-amber-950 leading-relaxed';
+        el.opportunityAlertBox.innerHTML = `
+          <span class="font-extrabold text-amber-800">⚠️ 1년차(1~12개월) 중도환매 불가 구간 안내:</span>
+          개인투자용 국채는 원칙적으로 <strong>발행일로부터 1년 경과(13개월차)</strong> 이후부터 중도환매 신청이 가능합니다. 1년 경과 시점 기준 표면금리(${inp.r20c.toFixed(2)}%)와 적용금리(${inp.r20Total.toFixed(2)}%)의 차액은
+          <strong class="text-rose-700">약 ${formatKoreanUnit(Math.abs(diff20SamePoint))}</strong>이며, 20년 만기 보유 시 총 이자는 <strong class="text-emerald-700">${formatKoreanUnit(mat20Int)}</strong>입니다.
+        `;
+      } else if (y === 20) {
+        el.opportunityAlertBox.className = 'm-4 mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-xs text-emerald-950 leading-relaxed';
+        el.opportunityAlertBox.innerHTML = `
+          <span class="font-extrabold text-emerald-800">🎉 20년 만기 달성 축하 시나리오:</span>
+          중도환매 없이 20년(240개월) 만기까지 보유하시면 표면금리(${inp.r20c.toFixed(2)}%)와 가산금리(${inp.r20s.toFixed(2)}%)가 합산된 <strong>연 ${inp.r20Total.toFixed(2)}% 연복리</strong>가 온전히 적용되어, 단리 대비 <strong class="text-emerald-700 underline">+${formatKoreanUnit(compoundBonus20)}</strong>의 복리 초과수익을 확보합니다.
+        `;
+      } else {
+        el.opportunityAlertBox.className = 'm-4 mt-3 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-950 leading-relaxed';
+        el.opportunityAlertBox.innerHTML = `
+          <span class="font-extrabold text-rose-700">💡 기회비용 진단 (${y}년차 중도환매 가정):</span>
+          20년물을 ${y}년 만에 중도환매하면 가산금리(${inp.r20s.toFixed(2)}%)와 연복리 혜택이 사라져, 동일 시점 정상 복리 평가액 대비
+          <strong class="text-rose-700 underline">약 ${formatKoreanUnit(Math.abs(diff20SamePoint))}</strong>의 복리 차액 손실이 발생하며, 20년 만기 보유 시 기대할 수 있는
+          <strong class="text-rose-700 underline">약 ${formatKoreanUnit(Math.abs(forgo20Mat))}</strong>의 추가 이자 수익을 포기하게 됩니다.
+        `;
+      }
+
+      // Build 1~20 Year Schedule Rows & Chart Series
+      const labels = [];
+      const series20Comp = [];
+      const series20Simp = [];
+      const series10Comp = [];
+      const series10Simp = [];
+      latestScheduleRows = [];
+
+      let tbodyHTML = '';
+
+      for (let yr = 1; yr <= 20; yr++) {
+        const months = yr * 12;
+        labels.push(`${yr}년`);
+
+        // 10-year bond values (valid years 1~10)
+        const v10Simp = yr <= 10 ? P * (1 + r10cDec * yr) : null;
+        const v10Comp = yr <= 10 ? P * Math.pow(1 + r10TotDec, yr) : null;
+
+        // 20-year bond values (years 1~20)
+        const v20Simp = P * (1 + r20cDec * yr);
+        const v20Comp = P * Math.pow(1 + r20TotDec, yr);
+        const v20Excess = v20Comp - v20Simp;
+        const v20CumRet = ((v20Comp - P) / P) * 100;
+
+        series20Comp.push(Math.round(v20Comp));
+        series20Simp.push(Math.round(v20Simp));
+        series10Comp.push(v10Comp !== null ? Math.round(v10Comp) : null);
+        series10Simp.push(v10Simp !== null ? Math.round(v10Simp) : null);
+
+        latestScheduleRows.push({
+          year: yr,
+          months,
+          v10Simp: v10Simp !== null ? Math.round(v10Simp) : '',
+          v10Comp: v10Comp !== null ? Math.round(v10Comp) : '',
+          v20Simp: Math.round(v20Simp),
+          v20Comp: Math.round(v20Comp),
+          v20Excess: Math.round(v20Excess),
+          v20CumRet: v20CumRet.toFixed(2) + '%'
+        });
+
+        const isSelected = (yr === y);
+        const is10Mat = (yr === 10);
+        const is20Mat = (yr === 20);
+
+        let rowClass = 'hover:bg-slate-50 transition';
+        if (isSelected) {
+          rowClass = 'bg-amber-100/90 font-bold ring-1 ring-inset ring-amber-400';
+        } else if (is20Mat) {
+          rowClass = 'bg-emerald-50/70 font-semibold';
+        } else if (is10Mat) {
+          rowClass = 'bg-blue-50/50';
+        }
+
+        const yearBadge = isSelected
+          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[11px] font-extrabold">${yr}년차 ★</span>`
+          : is20Mat
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold">${yr}년 만기</span>`
+          : is10Mat
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-bold">${yr}년 만기</span>`
+          : `<span class="font-semibold text-slate-700">${yr}년차</span>`;
+
+        tbodyHTML += `
+          <tr class="${rowClass}">
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${yearBadge}</td>
+            <td class="py-2.5 px-3 text-center text-slate-500 whitespace-nowrap">${months}개월</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${v10Simp !== null ? formatKRW(v10Simp) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="py-2.5 px-3 text-blue-700 font-semibold bg-blue-50/30 whitespace-nowrap">${v10Comp !== null ? formatKRW(v10Comp) : '<span class="text-slate-400 text-xs">만기 종결</span>'}</td>
+            <td class="py-2.5 px-3 text-slate-600 whitespace-nowrap">${formatKRW(v20Simp)}</td>
+            <td class="py-2.5 px-3 text-emerald-700 font-bold bg-emerald-50/30 whitespace-nowrap">${formatKRW(v20Comp)}</td>
+            <td class="py-2.5 px-3 text-amber-800 font-semibold bg-amber-50/30 whitespace-nowrap">+${formatKRW(v20Excess)}</td>
+            <td class="py-2.5 px-3 text-emerald-800 font-bold whitespace-nowrap">+${v20CumRet.toFixed(1)}%</td>
+          </tr>
+        `;
+      }
+
+      el.scheduleTableBody.innerHTML = tbodyHTML;
+
+      // Update or initialize Chart.js
+      renderChart(labels, series20Comp, series20Simp, series10Comp, series10Simp, y);
+    }
+
+    // Render Chart.js multi-line visualization
+    function renderChart(labels, s20Comp, s20Simp, s10Comp, s10Simp, selectedYear) {
+      const ctx = document.getElementById('growthChart').getContext('2d');
+
+      const pointRadii20Comp = labels.map((_, idx) => (idx + 1 === selectedYear ? 6 : 2.5));
+      const pointRadii20Simp = labels.map((_, idx) => (idx + 1 === selectedYear ? 6 : 2));
+
+      if (growthChart) {
+        growthChart.data.labels = labels;
+        growthChart.data.datasets[0].data = s20Comp;
+        growthChart.data.datasets[0].pointRadius = pointRadii20Comp;
+        growthChart.data.datasets[1].data = s20Simp;
+        growthChart.data.datasets[1].pointRadius = pointRadii20Simp;
+        growthChart.data.datasets[2].data = s10Comp;
+        growthChart.data.datasets[3].data = s10Simp;
+        growthChart.update('none');
+        return;
+      }
+
+      growthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: '20년물 만기보유 (연복리)',
+              data: s20Comp,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.10)',
+              borderWidth: 3,
+              fill: true,
+              tension: 0.25,
+              pointRadius: pointRadii20Comp,
+              pointHoverRadius: 6,
+              pointBackgroundColor: '#059669'
+            },
+            {
+              label: '20년물 중도환매 (표면금리 단리)',
+              data: s20Simp,
+              borderColor: '#d97706',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [6, 4],
+              tension: 0,
+              pointRadius: pointRadii20Simp,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#d97706'
+            },
+            {
+              label: '10년물 만기보유 (연복리)',
+              data: s10Comp,
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.06)',
+              borderWidth: 2.5,
+              fill: false,
+              tension: 0.25,
+              pointRadius: 2.5,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#2563eb'
+            },
+            {
+              label: '10년물 중도환매 (표면금리 단리)',
+              data: s10Simp,
+              borderColor: '#94a3b8',
+              backgroundColor: 'transparent',
+              borderWidth: 1.8,
+              borderDash: [4, 4],
+              tension: 0,
+              pointRadius: 2,
+              pointHoverRadius: 5,
+              pointBackgroundColor: '#94a3b8'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                boxWidth: 8,
+                font: {
+                  family: "'Noto Sans KR', sans-serif",
+                  size: 11,
+                  weight: '600'
+                },
+                color: '#334155'
+              }
+            },
+            tooltip: {
+              backgroundColor: 'rgba(15, 35, 66, 0.95)',
+              titleFont: { family: "'Noto Sans KR', sans-serif", size: 12, weight: '700' },
+              bodyFont: { family: "'Noto Sans KR', sans-serif", size: 12 },
+              padding: 12,
+              cornerRadius: 10,
+              callbacks: {
+                label: function(context) {
+                  if (context.parsed.y === null || context.parsed.y === undefined) return null;
+                  return `${context.dataset.label}: ${Math.round(context.parsed.y).toLocaleString('ko-KR')}원`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: {
+                font: { family: "'Noto Sans KR', sans-serif", size: 11 },
+                color: '#64748b'
+              }
+            },
+            y: {
+              grid: { color: '#f1f5f9' },
+              ticks: {
+                font: { family: "'Noto Sans KR', sans-serif", size: 11 },
+                color: '#64748b',
+                callback: function(value) {
+                  const eok = value / 100000000;
+                  return eok >= 1 ? eok.toFixed(1) + '억' : Math.round(value / 10000).toLocaleString('ko-KR') + '만';
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // Event Listeners for synchronization & real-time updates
+    el.inputPrincipal.addEventListener('input', () => {
+      const val = Number(el.inputPrincipal.value) || 0;
+      el.sliderPrincipal.value = Math.min(Math.max(val, 10000000), 500000000);
+      recalculate();
+    });
+
+    el.inputPrincipal.addEventListener('blur', () => {
+      // Snap to 10만원 (100,000원) unit on blur
+      let val = Number(el.inputPrincipal.value) || 100000;
+      val = Math.max(100000, Math.round(val / 100000) * 100000);
+      el.inputPrincipal.value = val;
+      el.sliderPrincipal.value = Math.min(Math.max(val, 10000000), 500000000);
+      recalculate();
+    });
+
+    el.sliderPrincipal.addEventListener('input', () => {
+      el.inputPrincipal.value = el.sliderPrincipal.value;
+      recalculate();
+    });
+
+    [el.rate10Coupon, el.rate10Spread, el.rate20Coupon, el.rate20Spread].forEach(input => {
+      input.addEventListener('input', recalculate);
+    });
+
+    el.inputHoldYear.addEventListener('input', () => {
+      let y = parseInt(el.inputHoldYear.value, 10);
+      if (!isNaN(y)) {
+        y = Math.min(Math.max(y, 1), 20);
+        el.sliderHoldYear.value = y;
+      }
+      recalculate();
+    });
+
+    el.inputHoldYear.addEventListener('blur', () => {
+      let y = parseInt(el.inputHoldYear.value, 10) || 5;
+      y = Math.min(Math.max(y, 1), 20);
+      el.inputHoldYear.value = y;
+      el.sliderHoldYear.value = y;
+      recalculate();
+    });
+
+    el.sliderHoldYear.addEventListener('input', () => {
+      el.inputHoldYear.value = el.sliderHoldYear.value;
+      recalculate();
+    });
+
+    // Preset buttons
+    el.presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const val = Number(btn.dataset.preset);
+        el.inputPrincipal.value = val;
+        el.sliderPrincipal.value = Math.min(Math.max(val, 10000000), 500000000);
+        recalculate();
+        showToast(`매입 투자 원금이 ${formatKoreanUnit(val)}으로 설정되었습니다.`);
+      });
+    });
+
+    // Reset button
+    el.btnResetTop.addEventListener('click', () => {
+      el.inputPrincipal.value = DEFAULTS.principal;
+      el.sliderPrincipal.value = DEFAULTS.principal;
+      el.rate10Coupon.value = DEFAULTS.rate10Coupon.toFixed(2);
+      el.rate10Spread.value = DEFAULTS.rate10Spread.toFixed(2);
+      el.rate20Coupon.value = DEFAULTS.rate20Coupon.toFixed(2);
+      el.rate20Spread.value = DEFAULTS.rate20Spread.toFixed(2);
+      el.inputHoldYear.value = DEFAULTS.holdYear;
+      el.sliderHoldYear.value = DEFAULTS.holdYear;
+      recalculate();
+      showToast('모든 입력 변수가 기본값으로 초기화되었습니다.', '🔄');
+    });
+
+    // CSV Download
+    el.btnExportCsv.addEventListener('click', () => {
+      const inp = getInputs();
+      const headers = [
+        '경과연차(년)',
+        '경과개월(개월)',
+        `10년물_중도환매_단리(${inp.r10c}%)`,
+        `10년물_만기보유_연복리(${inp.r10Total}%)`,
+        `20년물_중도환매_단리(${inp.r20c}%)`,
+        `20년물_만기보유_연복리(${inp.r20Total}%)`,
+        '20년물_복리_초과수익(원)',
+        '20년물_누적_수익률'
+      ];
+      const lines = [headers.join(',')];
+      latestScheduleRows.forEach(r => {
+        lines.push([
+          r.year,
+          r.months,
+          r.v10Simp,
+          r.v10Comp,
+          r.v20Simp,
+          r.v20Comp,
+          r.v20Excess,
+          r.v20CumRet
+        ].join(','));
+      });
+      const csvContent = '\uFEFF' + lines.join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NH투자증권_DC_개인투자용국채_수익률시뮬레이션_${Math.round(inp.principal / 10000)}만원.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('연차별 시뮬레이션 CSV 파일이 다운로드되었습니다.', '📥');
+    });
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', recalculate);
+  </script>
+</body>
+</html>
